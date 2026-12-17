@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Trix</title>
-<meta name="claude:search" content="Trix, a four-player card game of five contracts (Jacks, Possession, Diamonds, Queens and King of Hearts) played over four kingdoms against three computer players. Tap cards to play on a claret felt table, choose each game with 0 to 100 hand scores, and follow the running scoreboard. Similar to Barbu, Kingdom or the Lebanese Trix card game.">
+<meta name="claude:search" content="Trix, a four-player card game of five contracts (Jacks, Possession, Diamonds, Queens and King of Hearts) played over four kingdoms against three computer players. Tap cards to play on a claret felt table, choose each game with 0 to 100 hand scores, follow the running scoreboard, and read the built-in how-to-play guide. Similar to Barbu, Kingdom or the Lebanese Trix card game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -126,6 +126,15 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;min-height:
 .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-top:1px solid rgba(255,255,255,.1)}
 .opt select{font:16px "Alegreya Sans",sans-serif;min-height:44px;border-radius:10px;padding:0 10px}
 .opt input{width:26px;height:26px;accent-color:var(--brass)}
+.help{width:min(680px,100%)}
+.help h3{font:700 21px/1.15 "Alegreya SC",serif;color:var(--brass);margin:18px 0 4px}
+.help p,.help li{color:var(--text);font-size:16.5px;line-height:1.45;margin:4px 0}
+.help ul{margin:4px 0 8px;padding-left:20px}
+.help .lead{color:var(--muted);font-size:17px}
+.help table{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:16px}
+.help td{padding:5px 4px;border-top:1px solid rgba(255,255,255,.1);vertical-align:top}
+.help td:first-child{font-weight:800;white-space:nowrap;padding-right:12px}
+.help td:last-child{text-align:right;white-space:nowrap;font-weight:700;color:var(--brass)}
 .res{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:17px}
 .res td{padding:6px 4px;border-top:1px solid rgba(255,255,255,.1)}.res td:last-child{text-align:right;font-weight:800}
 </style>
@@ -573,6 +582,53 @@ function showChooser() {
   $('ov').style.alignItems = 'start';
   draw('Choose a game for this hand');
 }
+const HELP = `<h2>How to play Trix</h2>
+  <p class="lead">Trix is a card game of five games, played by four players: you and three computer players. Each game has its own goal, and the player with the highest total at the end wins.</p>
+
+  <h3>A full game: four kingdoms, 20 deals</h3>
+  <p>Each player gets 13 cards. Whoever is dealt the 7♥ owns the first kingdom; then it passes to the left. In a kingdom the owner plays each of the five games once, one per deal, and chooses which game to play after seeing each new hand. Four kingdoms make 20 deals. Each kingdom adds up to zero across the four players.</p>
+
+  <h3>The four penalty games</h3>
+  <p>These play like bridge with no trumps. The kingdom owner leads the first trick. You must follow the suit led if you can; if you can't, play any card. The highest card of the suit led wins the trick, and the winner leads next. The aim is to avoid taking penalty cards.</p>
+  <table>
+    <tr><td>Possession</td><td>Every trick you take costs points.</td><td>−15 a trick</td></tr>
+    <tr><td>Diamonds</td><td>Each diamond in your tricks costs points. The deal ends when all 13 are taken.</td><td>−10 each</td></tr>
+    <tr><td>Queens</td><td>Each queen in your tricks costs points. The deal ends when all four are taken.</td><td>−25 each</td></tr>
+    <tr><td>King</td><td>Taking the king of hearts costs points, and ends the deal.</td><td>−75</td></tr>
+  </table>
+
+  <h3>Jacks: be first to go out</h3>
+  <p>No tricks here. Each suit is built out from its jack: a suit's first card must be its jack, and after that you can add the card just below the lowest one on the table (down to the 2) or just above the highest (up to the ace). The owner plays first. On your turn you must play a card if you can; otherwise you pass.</p>
+  <table><tr><td>Going out</td><td>1st, 2nd, 3rd, 4th</td><td>+200, 150, 100, 50</td></tr></table>
+
+  <h3>Playing on this screen</h3>
+  <ul>
+    <li>Tap a card to play it. Cards you can play are raised, with a blue outline.</li>
+    <li>After each trick the winning card is outlined in gold. Tap the table to move on sooner.</li>
+    <li>The scoreboard is on the right (or under Scores when the screen is narrow). Gold marks the kingdom owner.</li>
+    <li>The Menu has options, this guide and a new game. Your game saves itself on this device.</li>
+  </ul>
+
+  <h3>Hand score: choosing the game</h3>
+  <p>For each game, every hand gets a score from 0 to 100: 100 is the best possible hand for that game, 50 an average one. When it's your kingdom, you see your score for each game left; play the highest. During play, your seat shows your hand score for the game being played.</p>
+
+  <h3>A few tips</h3>
+  <ul>
+    <li>Low cards are your escape route in the penalty games: they let you play under someone else's winning card.</li>
+    <li>When you can't follow suit, throw your most dangerous card: a high card, a queen in Queens, a high diamond in Diamonds, the king in King.</li>
+    <li>If a trick can't cost you anything, win it with a high card to get rid of that card safely.</li>
+    <li>In Jacks, hold back a card with nothing of yours behind it, such as a 7 with no lower cards of its suit: it keeps others waiting while you play elsewhere.</li>
+    <li>A hand full of 2s, 3s and 4s is a gift for the penalty games and a burden in Jacks.</li>
+  </ul>
+  <div class="row"><button type="button" class="btn primary" id="helpDone">Got it</button></div>`;
+
+function showHelp(back) {
+  sheet(HELP);
+  $('sheet').classList.add('help'); $('sheet').scrollTop = 0;
+  $('ov').style.alignItems = 'center';
+  $('helpDone').onclick = () => { $('sheet').classList.remove('help'); try { localStorage.setItem(KEY + '-help', '1'); } catch (e) {} back(); };
+}
+
 function showMenu() {
   const s = st.settings;
   sheet(`<h2>Menu</h2>
@@ -580,12 +636,13 @@ function showMenu() {
     <label class="opt">Show everyone's hand score during play<input type="checkbox" id="oEvals" ${s.evals ? 'checked' : ''}></label>
     <label class="opt">Four-colour suits (green clubs, blue diamonds)<input type="checkbox" id="oFour" ${s.four ? 'checked' : ''}></label>
     <label class="opt">Computer speed<select id="oSpeed">${Object.keys(SPEED).map(k => `<option value="${k}" ${s.speed === k ? 'selected' : ''}>${k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</select></label>
-    <div class="row"><button type="button" class="btn" id="oNew">New game</button><button type="button" class="btn primary" id="oClose">Done</button></div>`);
+    <div class="row"><button type="button" class="btn" id="oHelp">How to play</button><button type="button" class="btn" id="oNew">New game</button><button type="button" class="btn primary" id="oClose">Done</button></div>`);
   $('ov').style.alignItems = 'center';
   const upd = () => { s.hints = $('oHints').checked; s.evals = $('oEvals').checked; s.four = $('oFour').checked; s.speed = $('oSpeed').value;
     document.documentElement.classList.toggle('four', s.four); save(); };
   ['oHints','oEvals','oFour','oSpeed'].forEach(id => $(id).addEventListener('change', () => { upd(); if (st.phase !== 'choose') draw(); }));
   $('oClose').onclick = () => { upd(); closeSheet(); resume(); };
+  $('oHelp').onclick = () => { upd(); showHelp(showMenu); };
   $('oNew').onclick = () => {
     $('sheet').innerHTML = `<h2>Start a new game?</h2><p>The current game and its scores will be lost.</p>
       <div class="row"><button type="button" class="btn" id="nNo">Keep playing</button><button type="button" class="btn primary" id="nYes">New game</button></div>`;
@@ -602,10 +659,16 @@ function newGame() {
   st.owner = [0,1,2,3].find(p => T.handOf(st.pendingDeck, p).includes(3 * 13 + 5));
   G = null; shown = null; st.phase = 'first';
   save(); draw();
+  let seen = true;
+  try { seen = !!localStorage.getItem(KEY + '-help'); } catch (e) {}
+  if (seen) startSheet(); else showHelp(startSheet);      // first visit: the guide comes first
+}
+function startSheet() {
   sheet(`<h2>New game</h2><p>${st.owner === 3 ? 'You were' : NAMES[st.owner] + ' was'} dealt the 7♥ and ${st.owner === 3 ? 'own' : 'owns'} the first kingdom.</p>
-    <div class="row"><button type="button" class="btn primary" id="go">Start</button></div>`);
+    <div class="row"><button type="button" class="btn" id="howTo">How to play</button><button type="button" class="btn primary" id="go">Start</button></div>`);
   $('ov').style.alignItems = 'center';
   $('go').onclick = () => { closeSheet(); choose(); };
+  $('howTo').onclick = () => showHelp(startSheet);
 }
 function choose() {
   if (!st.pendingDeck) st.pendingDeck = shuffle();
@@ -624,7 +687,7 @@ function startDeal(game) {
 }
 function resume() {
   shown = null; $('center').onclick = null;
-  if (st.phase === 'first') { choose(); return; }
+  if (st.phase === 'first') { startSheet(); return; }
   if (st.phase === 'choose') { choose(); return; }
   if (st.phase === 'summary') { summary(); return; }
   if (st.phase === 'over') { gameOver(); return; }
