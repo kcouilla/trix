@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Trix</title>
+<meta name="claude:search" content="Trix, a four-player card game of five contracts (Jacks, Possession, Diamonds, Queens and King of Hearts) played over four kingdoms against three computer players. Tap cards to play on a claret felt table, choose each game with 0 to 100 hand scores, and follow the running scoreboard. Similar to Barbu, Kingdom or the Lebanese Trix card game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--felt:light-dark(#6e1f2c,#4a1119);--rim:light-dark(#4d121c,#2c080e);--card:#fbf8f1;--ink:#1b1a1f;--red:#c3122f;--clubs:#1b1a1f;--dia:#c3122f;--brass:#e8b84f;--play:#2f6bff;--text:#fbf3e6;--muted:#e9cfc8;--panel:rgba(0,0,0,.24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root.four{--clubs:#147a3c;--dia:#1d58c9}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--felt) 88%,#fff 12%),var(--felt) 55%,var(--rim));color:var(--text);font:16px/1.4 "Alegreya Sans",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px;padding:8px max(12px,2vw) 10px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+h1{font:700 34px/1.05 "Alegreya SC",serif;margin:0;color:var(--brass)}
+#status{flex:1;font-size:17px;color:var(--muted)}
+#status b{color:var(--text)}
+.btn{min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid color-mix(in srgb,var(--brass) 70%,transparent);background:rgba(0,0,0,.18);font-weight:700}
+.btn:focus-visible,.cardbtn:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.btn.primary{background:var(--brass);color:#2a0c12;border-color:var(--brass)}
+</style>
+<div id="app">
+<header>
+  <h1>Trix</h1>
+  <div id="status">Kingdom <b id="kno">1</b> of 4 · <span id="kowner"></span> · <span id="gname"></span></div>
+  <button class="btn" id="scoreBtn" type="button">Scores</button>
+  <button class="btn" id="menuBtn" type="button">Menu</button>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;min-height:0}
+@media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}#side{display:none}#side.open{display:block;position:fixed;inset:70px 12px 12px;z-index:20;background:var(--rim);box-shadow:0 10px 40px rgba(0,0,0,.5)}}
+@media (min-width:901px){#scoreBtn{display:none}}
+#table{position:relative;min-height:0;display:grid;grid-template:"n n n" auto "w c e" minmax(0,1fr) "s s s" auto / auto minmax(0,1fr) auto;gap:6px}
+.seat{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 10px;border-radius:14px;background:var(--panel);min-width:120px;transition:box-shadow .2s}
+.seat.turn{box-shadow:0 0 0 3px var(--brass)}
+.seat .nm{font-weight:800;font-size:17px}
+.seat .info{font-size:14px;color:var(--muted)}
+.seat .ev{font-size:13px;color:var(--muted)}
+.seat .ev b{color:var(--brass);font-size:15px}
+#sn{grid-area:n;justify-self:center}#ss{grid-area:s;justify-self:center;flex-direction:row;gap:12px;padding:4px 14px}#sw{grid-area:w;align-self:center}#se{grid-area:e;align-self:center}
+#center{grid-area:c;position:relative;min-height:0}
+.cross{position:absolute;inset:0;display:grid;grid-template:". tn ." 1fr "tw . te" 1fr ". ts ." 1fr / 1fr 1fr 1fr;place-items:center;max-width:460px;margin:auto}
+.tn{grid-area:tn}.tw{grid-area:tw}.te{grid-area:te}.ts{grid-area:ts}
+.msg{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);background:rgba(0,0,0,.45);padding:6px 16px;border-radius:18px;font-weight:700;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.msg:empty{display:none}
+</style>
+<main>
+  <section id="table">
+    <div class="seat" id="sn"></div>
+    <div class="seat" id="sw"></div>
+    <div id="center"></div>
+    <div class="seat" id="se"></div>
+    <div class="seat" id="ss"></div>
+  </section>
+
+<style>
+#side{border-radius:16px;background:var(--panel);padding:12px;overflow:auto;min-height:0}
+#side h2{font:700 20px/1.1 "Alegreya SC",serif;margin:0 0 8px;color:var(--brass)}
+#side table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+#side th{text-align:right;color:var(--muted);font-weight:500;padding:2px 3px}
+#side th:first-child,#side td:first-child{text-align:left}
+#side td{text-align:right;padding:3px;border-top:1px solid rgba(255,255,255,.08)}
+#side td.own{color:var(--brass);font-weight:800}
+#side tfoot td{font-weight:800;font-size:16px;border-top:2px solid var(--brass)}
+#side .you{color:var(--brass)}
+#side .note{font-size:13px;color:var(--muted);margin-top:8px}
+#closeSide{display:none}
+#side.open #closeSide{display:inline-flex;align-items:center;float:right}
+</style>
+  <aside id="side">
+    <button class="btn" id="closeSide" type="button">Close</button>
+    <h2>Scoreboard</h2>
+    <table><thead><tr><th>Game</th><th>P1</th><th>P2</th><th>P3</th><th class="you">You</th></tr></thead>
+    <tbody id="sbody"></tbody><tfoot><tr><td>Total</td><td id="t0">0</td><td id="t1">0</td><td id="t2">0</td><td id="t3">0</td></tr></tfoot></table>
+    <p class="note">Gold = the kingdom owner for that deal. Each kingdom adds up to zero.</p>
+  </aside>
+</main>
+
+<style>
+#hand{position:relative;height:var(--ch,130px);margin:0 auto;width:100%}
+.cardbtn{position:absolute;bottom:0;padding:0;border:0;background:none;transition:transform .15s,bottom .15s}
+.card{width:var(--cw,86px);height:var(--ch,124px);border-radius:9px;background:var(--card);color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.35);position:relative;border:1px solid #d9d2c3;display:block}
+.card .r{position:absolute;left:7px;top:4px;font:800 calc(var(--cw,86px)*.3)/1 "Alegreya Sans",sans-serif;letter-spacing:-.02em}
+.card .s1{position:absolute;left:8px;top:calc(var(--cw,86px)*.32);font-size:calc(var(--cw,86px)*.26);line-height:1}
+.card .s2{position:absolute;right:6px;bottom:2px;font-size:calc(var(--cw,86px)*.6);line-height:1}
+.card.c0{color:var(--clubs)}.card.c1{color:var(--dia)}.card.c2{color:var(--ink)}.card.c3{color:var(--red)}
+.cardbtn.ok .card{box-shadow:0 0 0 4px var(--play),0 6px 14px rgba(0,0,0,.45)}
+.cardbtn.ok{bottom:14px}
+.cardbtn.no .card{filter:brightness(.78)}
+.cardbtn:disabled{cursor:default}
+.card.sm{--cw:54px;--ch:76px;width:54px;height:76px}
+.card.sm .r{font-size:17px;left:5px;top:2px}.card.sm .s1{display:none}.card.sm .s2{font-size:30px;right:4px}
+.card.win{box-shadow:0 0 0 4px var(--brass),0 4px 10px rgba(0,0,0,.4)}
+.card.mid{width:var(--tw,76px);height:calc(var(--tw,76px)*1.43)}
+.card.mid .r{font-size:calc(var(--tw,76px)*.3)}.card.mid .s1{top:calc(var(--tw,76px)*.32);font-size:calc(var(--tw,76px)*.26)}.card.mid .s2{font-size:calc(var(--tw,76px)*.6)}
+.slot{width:100%;aspect-ratio:54/76;border-radius:7px;border:1.5px dashed rgba(255,255,255,.14)}
+</style>
+<div id="hand"></div>
+</div>
+
+<style>
+.overlay{position:fixed;inset:0;display:grid;place-items:center;background:rgba(20,4,8,.55);z-index:30;padding:16px}
+.overlay[hidden]{display:none}
+.sheet{background:var(--rim);border:1.5px solid color-mix(in srgb,var(--brass) 60%,transparent);border-radius:20px;padding:20px 22px;width:min(560px,100%);max-height:100%;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.sheet h2{font:700 30px/1.05 "Alegreya SC",serif;margin:0 0 6px;color:var(--brass)}
+.sheet p{margin:6px 0 12px;color:var(--muted)}
+.choices{display:grid;gap:8px}
+.choice{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;min-height:54px;padding:6px 16px;border-radius:14px;border:1.5px solid rgba(255,255,255,.16);background:rgba(0,0,0,.2);text-align:left}
+.choice .gn{font-weight:800;font-size:19px}.choice .gd{font-size:14px;color:var(--muted)}
+.choice .adv{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.choice.best{border-color:var(--brass);background:color-mix(in srgb,var(--brass) 22%,transparent)}
+.choice:disabled{opacity:.4}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;justify-content:flex-end}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-top:1px solid rgba(255,255,255,.1)}
+.opt select{font:16px "Alegreya Sans",sans-serif;min-height:44px;border-radius:10px;padding:0 10px}
+.opt input{width:26px;height:26px;accent-color:var(--brass)}
+.res{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:17px}
+.res td{padding:6px 4px;border-top:1px solid rgba(255,255,255,.1)}.res td:last-child{text-align:right;font-weight:800}
+</style>
+<div class="overlay" id="ov" hidden><div class="sheet" id="sheet"></div></div>
+
+<script>
+// Trix game engines and computer strategies: a JavaScript port of jacks.py,
+// possession.py, diamonds.py, queens.py, king.py and the *_eval.py counts.
+// Cards are numbers 0..51: suit = floor(v/13) (clubs, diamonds, spades, hearts),
+// face = v % 13 (0 = the 2 ... 9 = J, 10 = Q, 11 = K, 12 = A).
+const T = (() => {
+  const S = v => Math.floor(v / 13), F = v => v % 13;
+  const JACK = 9, QUEEN = 10, KING = 11, ACE = 12, DIAMONDS = 1, HEARTS = 3;
+  const KH = HEARTS * 13 + KING;
+  // lexicographic key comparison; first item wins ties (like Python's max/min)
+  const cmp = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1; return 0; };
+  const maxBy = (xs, key) => { let best = xs[0], bk = key(xs[0]); for (const x of xs.slice(1)) { const k = key(x); if (cmp(k, bk) > 0) { best = x; bk = k; } } return best; };
+  const minBy = (xs, key) => { let best = xs[0], bk = key(xs[0]); for (const x of xs.slice(1)) { const k = key(x); if (cmp(k, bk) < 0) { best = x; bk = k; } } return best; };
+  const handOf = (deck, p) => deck.filter((_, i) => i % 4 === p).sort((a, b) => a - b);
+
+  // ---------------------------------------------------------------- Jacks
+  class Jacks {
+    newDeal(deck, first = 0) {
+      this.players = [0, 1, 2, 3].map(p => {
+        const hand = handOf(deck, p), lo = [-1, -1, -1, -1], hi = [-1, -1, -1, -1];
+        for (const v of hand) { if (lo[S(v)] === -1) lo[S(v)] = F(v); hi[S(v)] = F(v); }
+        return { hand, played: hand.map(() => false), suitLo: lo, suitHi: hi };
+      });
+      this.lo = [JACK, JACK, JACK, JACK]; this.hi = [JACK, JACK, JACK, JACK];
+      this.turn = first; this.finish = []; this.log = [];
+    }
+    get over() { return this.finish.length === 4; }
+    left(p) { return this.players[p].played.filter(x => !x).length; }
+    legalMoves(p) {
+      const pl = this.players[p], m = [];
+      pl.hand.forEach((v, i) => {
+        if (pl.played[i]) return;
+        const s = S(v), f = F(v);
+        if (f === this.lo[s]) m.push({ i, diff: this.lo[s] - pl.suitLo[s], hilo: 0 });
+        if (f === this.hi[s]) m.push({ i, diff: pl.suitHi[s] - this.hi[s], hilo: 1 });
+      });
+      return m;
+    }
+    original(p, moves) {          // the 1992 strategy, exactly
+      const hand = this.players[p].hand;
+      let choice = 0, best = -1, ties = [];
+      moves.forEach((m, t) => {
+        if (m.diff === best && F(hand[m.i]) !== JACK) ties.push(t);
+        if (m.diff > best) { choice = t; best = m.diff; ties = [t]; }
+      });
+      if (ties.length > 1) {
+        let lowest = 99;
+        for (const t of ties) {
+          const f = F(hand[moves[t].i]);
+          if (f === 0 || f === ACE) { choice = t; break; }
+          if (f < lowest) { lowest = f; choice = t; }
+        }
+      }
+      return moves[choice];
+    }
+    mine(p) { const pl = this.players[p]; return new Set(pl.hand.filter((_, i) => !pl.played[i])); }
+    dirs(m, v) { return F(v) === JACK ? [-1, 1] : m.hilo === 1 ? [1] : [-1]; }
+    released(p, m) {
+      const v = this.players[p].hand[m.i], mine = this.mine(p), base = S(v) * 13; let n = 0;
+      for (const st of this.dirs(m, v)) for (let f = F(v) + st; f >= 0 && f <= 12 && !mine.has(base + f); f += st) n++;
+      return n;
+    }
+    ownBeyond(p, m) {
+      const v = this.players[p].hand[m.i], mine = this.mine(p), base = S(v) * 13; let n = 0;
+      for (const st of this.dirs(m, v)) for (let f = F(v) + st; f >= 0 && f <= 12; f += st) if (mine.has(base + f)) n++;
+      return n;
+    }
+    blocking(p, moves) {          // hold cards with none of your own beyond them
+      const useful = moves.filter(m => this.ownBeyond(p, m) > 0);
+      if (useful.length) return this.original(p, useful);
+      const least = Math.min(...moves.map(m => this.released(p, m)));
+      return this.original(p, moves.filter(m => this.released(p, m) === least));
+    }
+    play(p, m) {
+      const pl = this.players[p], v = pl.hand[m.i], s = S(v);
+      pl.played[m.i] = true;
+      if (F(v) === JACK) { this.hi[s]++; this.lo[s]--; } else if (m.hilo === 1) this.hi[s]++; else this.lo[s]--;
+      this.log.push([p, v]);
+      if (this.left(p) === 0) this.finish.push(p);
+      return v;
+    }
+    pass(p) { this.log.push([p, -1]); }
+    nextTurn() { for (let k = 0; k < 4; k++) { this.turn = (this.turn + 1) % 4; if (this.left(this.turn)) return; } }
+    onTable(s, f) { return this.lo[s] < f && f < this.hi[s]; }
+  }
+
+  // ------------------------------------------------- trick-taking games
+  const RULES = {
+    Possession: { penalty: c => 15, count: c => 1, early: g => false, label: 'tricks' },
+    Diamonds: { penalty: c => 10 * c.filter(v => S(v) === DIAMONDS).length, count: c => c.filter(v => S(v) === DIAMONDS).length, early: g => g.counts.reduce((a, b) => a + b) === 13, label: 'diamonds' },
+    Queens: { penalty: c => 25 * c.filter(v => F(v) === QUEEN).length, count: c => c.filter(v => F(v) === QUEEN).length, early: g => g.counts.reduce((a, b) => a + b) === 4, label: 'queens' },
+    King: { penalty: c => (c.includes(KH) ? 75 : 0), count: c => (c.includes(KH) ? 1 : 0), early: g => g.counts.reduce((a, b) => a + b) === 1, label: 'king of hearts' },
+  };
+
+  class Tricks {
+    constructor(name) { this.name = name; this.rules = RULES[name]; }
+    newDeal(deck, leader = 0) {
+      this.hands = [0, 1, 2, 3].map(p => handOf(deck, p));
+      this.played = this.hands.map(h => h.map(() => false));
+      this.seen = new Set();
+      this.void = [0, 1, 2, 3].map(() => [false, false, false, false]);
+      this.tricksWon = [0, 0, 0, 0]; this.counts = [0, 0, 0, 0]; this.points = [0, 0, 0, 0];
+      this.trick = []; this.history = []; this.leader = this.turn = leader; this.log = [];
+    }
+    get over() { return this.history.length === 13 || this.rules.early(this); }
+    cards(p) { return this.hands[p].filter((_, i) => !this.played[p][i]); }
+    led() { return this.trick.length ? S(this.trick[0][1]) : null; }
+    legal(p) {
+      const mine = this.cards(p), led = this.led();
+      if (led !== null) { const f = mine.filter(v => S(v) === led); if (f.length) return f; }
+      return mine;
+    }
+    winner() { const led = this.led(); return maxBy(this.trick.filter(([, v]) => S(v) === led), ([, v]) => [F(v)]); }
+    penalty(cards) { return this.rules.penalty(cards); }
+    play(p, v) {
+      this.played[p][this.hands[p].indexOf(v)] = true;
+      const led = this.led();
+      if (led !== null && S(v) !== led) this.void[p][led] = true;
+      this.trick.push([p, v]); this.seen.add(v); this.log.push([p, v]);
+      if (this.trick.length < 4) { this.turn = (p + 1) % 4; return null; }
+      const w = this.winner()[0], cards = this.trick.map(([, c]) => c), pen = this.rules.penalty(cards);
+      this.tricksWon[w]++; this.counts[w] += this.rules.count(cards); this.points[w] -= pen;
+      this.history.push({ cards: this.trick, winner: w, penalty: pen });
+      this.trick = []; this.leader = this.turn = w;
+      return w;
+    }
+    unseen(p, suit) {
+      const mine = new Set(this.cards(p)), out = [];
+      for (let f = 0; f < 13; f++) { const v = suit * 13 + f; if (!mine.has(v) && !this.seen.has(v)) out.push(f); }
+      return out;
+    }
+    higherOut(p, v) { return this.unseen(p, S(v)).filter(f => f > F(v)).length; }
+    later(p) { const r = []; for (let k = 1; k < 4 - this.trick.length; k++) r.push((p + k) % 4); return r; }
+    canBeOvertaken(p, face, suit) {
+      if (!this.unseen(p, suit).some(f => f > face)) return false;
+      return this.later(p).some(q => !this.void[q][suit]);
+    }
+    choose(p) { return STRATEGY[this.name](this, p); }
+  }
+
+  // Possession: avoid tricks
+  function possession(g, p) {
+    const legal = g.legal(p), mine = g.cards(p), led = g.led();
+    const len = [0, 1, 2, 3].map(s => mine.filter(v => S(v) === s).length);
+    if (led === null) return maxBy(legal, v => [g.higherOut(p, v), -len[S(v)], -F(v)]);
+    if (S(legal[0]) !== led) return minBy(legal, v => [Math.min(g.higherOut(p, v), 2), len[S(v)], -F(v)]);
+    const top = F(g.winner()[1]);
+    const under = legal.filter(v => F(v) < top);
+    if (under.length) return maxBy(under, v => [F(v)]);
+    const lowest = minBy(legal, v => [F(v)]);
+    if (!g.canBeOvertaken(p, F(lowest), led)) return maxBy(legal, v => [F(v)]);
+    return lowest;
+  }
+  function diamonds(g, p) {
+    const legal = g.legal(p), led = g.led();
+    if (led !== null && S(legal[0]) !== led) {
+      const d = legal.filter(v => S(v) === DIAMONDS);
+      return d.length ? maxBy(d, v => [F(v)]) : possession(g, p);
+    }
+    if (led !== null && led !== DIAMONDS && !g.trick.some(([, v]) => S(v) === DIAMONDS)) {
+      if (!g.later(p).some(q => g.void[q][led])) return maxBy(legal, v => [F(v)]);
+    }
+    return possession(g, p);
+  }
+  const queenOut = (g, p, s) => g.unseen(p, s).includes(QUEEN);
+  function queens(g, p) {
+    const legal = g.legal(p), mine = g.cards(p), led = g.led();
+    if (led === null) {
+      const smoke = legal.filter(v => queenOut(g, p, S(v)) && !mine.some(x => S(x) === S(v) && F(x) >= QUEEN));
+      return smoke.length ? minBy(smoke, v => [F(v)]) : possession(g, p);
+    }
+    if (S(legal[0]) !== led) {
+      const q = legal.filter(v => F(v) === QUEEN);
+      if (q.length) return maxBy(q, v => [g.higherOut(p, v) === 0 ? 1 : 0]);
+      const c = legal.filter(v => F(v) > QUEEN && queenOut(g, p, S(v)));
+      return c.length ? maxBy(c, v => [F(v)]) : possession(g, p);
+    }
+    const top = F(g.winner()[1]);
+    const myQ = legal.filter(v => F(v) === QUEEN);
+    if (myQ.length && top > QUEEN) return myQ[0];
+    const later = g.later(p);
+    if (!g.trick.some(([, v]) => F(v) === QUEEN)) {
+      const canFall = queenOut(g, p, led) && later.some(q => !g.void[q][led]);
+      const someoneVoid = later.some(q => g.void[q][led]);
+      if (!canFall && !someoneVoid) { const shed = legal.filter(v => F(v) !== QUEEN); return maxBy(shed.length ? shed : legal, v => [F(v)]); }
+    }
+    return possession(g, p);
+  }
+  const kingOut = (g, p) => g.unseen(p, HEARTS).includes(KING);
+  function king(g, p) {
+    const legal = g.legal(p), mine = g.cards(p), led = g.led(), haveK = mine.includes(KH);
+    if (led === null) {
+      if (kingOut(g, p) && !mine.some(v => S(v) === HEARTS && F(v) === ACE)) {
+        const h = legal.filter(v => S(v) === HEARTS);
+        if (h.length) return minBy(h, v => [F(v)]);
+      }
+      return possession(g, p);
+    }
+    if (S(legal[0]) !== led) {
+      if (legal.includes(KH)) return KH;
+      for (const v of legal) if (S(v) === HEARTS && F(v) === ACE && kingOut(g, p)) return v;
+      return possession(g, p);
+    }
+    const top = F(g.winner()[1]);
+    if (led === HEARTS && haveK && top === ACE) return KH;
+    const later = g.later(p);
+    if (!g.trick.some(([, v]) => v === KH)) {
+      const canFall = led === HEARTS && kingOut(g, p) && later.some(q => !g.void[q][HEARTS]);
+      const someoneVoid = later.some(q => g.void[q][led]);
+      if (!canFall && !someoneVoid) { const shed = legal.filter(v => v !== KH); return maxBy(shed.length ? shed : legal, v => [F(v)]); }
+    }
+    return possession(g, p);
+  }
+  const STRATEGY = { Possession: possession, Diamonds: diamonds, Queens: queens, King: king };
+
+  // ------------------------------------------------------- hand counts
+  const bySuit = hand => { const s = [[], [], [], []]; for (const v of hand) s[S(v)].push(F(v)); return s; };
+  const EVAL = {
+    // Jacks quick count: 2 = -10, 3 = -5, 4 = -2, plus blocking (higher is better)
+    Jacks(hand) {
+      let n = 0;
+      for (const fs of bySuit(hand)) {
+        for (const f of fs) n += [-10, -5, -2][f] || 0;
+        const lo = fs.filter(f => f < JACK), hi = fs.filter(f => f > JACK);
+        if (lo.length) n += Math.min(...lo);
+        if (hi.length) n += 12 - Math.max(...hi);
+      }
+      return n;
+    },
+    Possession(hand) {
+      const L = [0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 4, 4];
+      return hand.reduce((a, v) => a + L[F(v)], 0) + bySuit(hand).reduce((a, fs) => a + ({ 0: -7, 1: -3, 2: -1 }[fs.length] || 0), 0);
+    },
+    Diamonds(hand) {
+      const D = [-6, -6, -6, -4, -3, -2, -1, 0, 1, 3, 4, 4, 4], O = [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2];
+      let n = hand.reduce((a, v) => a + (S(v) === DIAMONDS ? D[F(v)] : O[F(v)]), 0);
+      bySuit(hand).forEach((fs, s) => { if (s !== DIAMONDS) n += { 0: -3, 1: -2, 2: -1 }[fs.length] || 0; });
+      return n;
+    },
+    Queens(hand) {
+      let n = 0;
+      for (const fs of bySuit(hand)) {
+        if (fs.includes(QUEEN)) n += fs.length >= 4 ? 1 : 2;
+        n += fs.filter(f => f === KING || f === ACE).length;
+        if (fs.length === 0) n -= 2; else if (fs.length === 1 && fs[0] !== QUEEN) n -= 1;
+      }
+      return n;
+    },
+    King(hand) {      // percent chance of taking the king of hearts
+      const h = bySuit(hand)[HEARTS], n = h.length, k = h.includes(KING), a = h.includes(ACE);
+      const t = (o, six) => (n <= 2 ? o[0] : n <= 5 ? o[n - 2] : six);
+      if (k && a) return t([99, 95, 75, 45], 30);
+      if (k) return t([95, 80, 55, 30], 20);
+      if (a) return t([50, 35, 15, 5], 5);
+      return bySuit(hand).slice(0, 3).some(fs => !fs.length) ? 5 : 10;
+    },
+  };
+  const ADVANTAGE = {
+    Jacks: h => 16 + 2.5 * EVAL.Jacks(h),
+    Possession: h => 108.75 - 5 * EVAL.Possession(h),
+    Diamonds: h => 8.5 - 10 / 3 * EVAL.Diamonds(h),
+    Queens: h => 21.5 - 25 / 3.5 * EVAL.Queens(h),
+    King: h => 18.75 - 0.75 * EVAL.King(h),
+  };
+  // 0-100 hand score for each game (100 = best, 50 = average): the percentage of
+  // all hands this one beats on that game's count.  From 2,000,000 random hands.
+  const TABLES = {"Jacks":{"0":68,"1":71,"2":74,"3":76,"4":79,"5":81,"6":83,"7":85,"8":87,"9":89,"10":91,"11":92,"12":93,"13":94,"14":95,"15":96,"16":97,"17":98,"18":98,"19":99,"20":99,"21":99,"22":100,"23":100,"24":100,"25":100,"26":100,"27":100,"28":100,"29":100,"30":100,"31":100,"32":100,"33":100,"34":100,"35":100,"-59":0,"-58":0,"-57":0,"-56":0,"-55":0,"-54":0,"-53":0,"-52":0,"-51":0,"-50":0,"-49":0,"-48":0,"-47":0,"-46":0,"-45":0,"-44":0,"-43":0,"-42":0,"-41":0,"-40":0,"-39":1,"-38":1,"-37":1,"-36":1,"-35":1,"-34":2,"-33":2,"-32":2,"-31":3,"-30":4,"-29":4,"-28":5,"-27":6,"-26":7,"-25":8,"-24":9,"-23":10,"-22":11,"-21":13,"-20":15,"-19":16,"-18":18,"-17":20,"-16":23,"-15":25,"-14":27,"-13":30,"-12":33,"-11":35,"-10":38,"-9":41,"-8":44,"-7":47,"-6":50,"-5":53,"-4":56,"-3":60,"-2":63,"-1":66},"Possession":{"0":100,"1":100,"2":100,"3":100,"4":100,"5":100,"6":100,"7":100,"8":100,"9":100,"10":99,"11":99,"12":98,"13":98,"14":96,"15":94,"16":91,"17":88,"18":83,"19":78,"20":71,"21":64,"22":57,"23":49,"24":41,"25":34,"26":27,"27":21,"28":15,"29":11,"30":8,"31":5,"32":3,"33":2,"34":1,"35":1,"36":0,"37":0,"38":0,"39":0,"40":0,"41":0,"42":0,"43":0,"44":0,"45":0,"46":0},"Diamonds":{"0":66,"1":60,"2":55,"3":49,"4":44,"5":38,"6":32,"7":27,"8":22,"9":18,"10":14,"11":10,"12":8,"13":5,"14":3,"15":2,"16":1,"17":1,"18":0,"19":0,"20":0,"21":0,"22":0,"23":0,"24":0,"25":0,"-1":71,"-2":75,"-3":79,"-4":83,"-5":86,"-6":89,"-7":91,"-8":93,"-9":95,"-10":96,"-11":97,"-12":98,"-13":98,"-14":99,"-15":99,"-16":99,"-17":100,"-18":100,"-19":100,"-20":100,"-21":100,"-22":100,"-23":100,"-24":100,"-25":100,"-26":100,"-27":100,"-28":100,"-29":100,"-30":100},"Queens":{"0":96,"1":86,"2":69,"3":48,"4":29,"5":15,"6":6,"7":2,"8":1,"9":0,"10":0,"11":0,"12":0,"-1":99,"-2":100,"-3":100,"-4":100},"King":{"5":97,"10":67,"15":37,"20":33,"30":31,"35":26,"45":22,"50":19,"55":15,"75":11,"80":8,"95":3,"99":0}};
+  const score = (game, hand) => {
+    const t = TABLES[game], c = EVAL[game](hand);
+    if (t[c] !== undefined) return t[c];
+    const keys = Object.keys(t).map(Number);
+    return t[keys.reduce((a, k) => Math.abs(k - c) < Math.abs(a - c) ? k : a, keys[0])];
+  };
+  const GAMES = ['Jacks', 'Possession', 'Diamonds', 'Queens', 'King'];
+  const JACKS_POINTS = [200, 150, 100, 50];
+
+  // Play a whole deal with four computer players (testing / --auto)
+  function playOut(name, deck, owner) {
+    if (name === 'Jacks') {
+      const g = new Jacks(); g.newDeal(deck, owner);
+      while (!g.over) { const p = g.turn, m = g.legalMoves(p); if (m.length) g.play(p, g.blocking(p, m)); else g.pass(p); if (!g.over) g.nextTurn(); }
+      return g;
+    }
+    const g = new Tricks(name); g.newDeal(deck, owner);
+    while (!g.over) { const p = g.turn; g.play(p, g.choose(p)); }
+    return g;
+  }
+
+  return { S, F, JACK, QUEEN, KING, ACE, KH, Jacks, Tricks, EVAL, ADVANTAGE, score, TABLES, GAMES, JACKS_POINTS, handOf, playOut, maxBy };
+})();
+if (typeof module !== 'undefined') module.exports = T;
+
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const {S, F, KH} = T;
+const FACES = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'], SUITS = ['♣','♦','♠','♥'];
+const NAMES = ['Player 1','Player 2','Player 3','You'];
+const DESC = {Jacks:'Build out from the jacks; go out first. +200 / 150 / 100 / 50',
+  Possession:'Avoid tricks. −15 per trick', Diamonds:'Avoid diamonds. −10 each',
+  Queens:'Avoid queens. −25 each', King:'Avoid the king of hearts. −75'};
+const SEAT = ['sw','sn','se','ss'];       // Player 1 left, Player 2 opposite, Player 3 right, you at the bottom
+const SPEED = {slow:900, normal:520, fast:220};
+const KEY = 'trix-ipad-v1';
+
+let st, G = null, busy = false, timer = null, shown = null;   // shown = finished trick on display
+
+const fresh = () => ({scores:[0,0,0,0], history:[], kingdom:0, owner:null, remaining:[...T.GAMES],
+  deal:null, pendingDeck:null, phase:'start',
+  settings:{hints:true, evals:false, speed:'normal', four:false}});
+const shuffle = () => { const d=[...Array(52).keys()]; for (let i=51;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];} return d; };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+const cardHTML = (v, cls='') => `<span class="card c${S(v)} ${cls}"><span class="r">${FACES[F(v)]}</span><span class="s1">${SUITS[S(v)]}</span><span class="s2">${SUITS[S(v)]}</span></span>`;
+const fmt = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(Math.round(n));
+
+// ---------------------------------------------------------------- engine glue
+function build() {
+  const d = st.deal;
+  if (d.game === 'Jacks') { G = new T.Jacks(); G.newDeal(d.deck, d.owner); }
+  else { G = new T.Tricks(d.game); G.newDeal(d.deck, d.owner); }
+  for (const v of d.moves) apply(v, true);
+}
+function apply(v, replay = false) {
+  const p = G.turn;
+  if (!replay) st.deal.moves.push(v);
+  if (G instanceof T.Jacks) {
+    if (v === -1) G.pass(p);
+    else G.play(p, G.legalMoves(p).find(m => G.players[p].hand[m.i] === v));
+    if (!G.over) G.nextTurn();
+    return null;
+  }
+  return G.play(p, v);
+}
+const liveScores = () => st.scores.map((s, p) => s + (G && !(G instanceof T.Jacks) ? G.points[p] : 0));
+
+// ---------------------------------------------------------------- drawing
+function seatHTML(p) {
+  const d = st.deal, game = d && d.game;
+  let info = '';
+  if (G instanceof T.Jacks) {
+    const place = G.finish.indexOf(p);
+    const last = [...G.log].reverse().find(([q]) => q === p);
+    info = place >= 0 ? `Out ${['1st','2nd','3rd','4th'][place]}` : `${G.left(p)} cards` + (last ? ` · last ${last[1] < 0 ? 'pass' : FACES[F(last[1])] + SUITS[S(last[1])]}` : '');
+  } else if (G) {
+    const what = {Possession:'Tricks', Diamonds:'Diamonds', Queens:'Queens', King:'K♥'}[game];
+    info = `${what} ${G.counts[p]} · ${G.points[p] ? fmt(G.points[p]) : '0'} pts`;
+  }
+  const showEv = G && (p === 3 || st.settings.evals || G.over);
+  const evTxt = showEv ? `<span class="ev">Hand score <b>${T.score(game, T.handOf(d.deck, p))}</b></span>` : '';
+  const own = st.owner === p ? ' ♛' : '';
+  return `<span class="nm">${NAMES[p]}${own}</span><span class="info">${info}</span>${evTxt}`;
+}
+function drawSeats() {
+  [0,1,2,3].forEach(p => { const el = $(SEAT[p]); el.innerHTML = seatHTML(p); el.classList.toggle('turn', !!G && !G.over && G.turn === p && !shown); });
+}
+function drawCenter(message = '') {
+  const c = $('center');
+  if (!G) { c.innerHTML = `<div class="msg">${message}</div>`; return; }
+  if (G instanceof T.Jacks) {
+    const w = c.clientWidth, h = c.clientHeight;
+    const cw = Math.max(26, Math.min(62, (w - 12 * 4) / 13, (h - 40) / 4 / 1.42));
+    let rows = '';
+    for (let s = 0; s < 4; s++) {
+      let cells = '';
+      for (let f = 0; f < 13; f++) cells += `<div style="display:grid;place-items:center">${G.onTable(s, f) ? cardHTML(s * 13 + f, 'mid') : '<span class="slot"></span>'}</div>`;
+      rows += `<div style="display:grid;grid-template-columns:repeat(13,${cw}px);gap:4px;justify-content:center">${cells}</div>`;
+    }
+    c.innerHTML = `<div style="--tw:${cw}px;position:absolute;inset:0;display:grid;align-content:center;gap:6px">${rows}</div><div class="msg">${message}</div>`;
+    return;
+  }
+  const trick = shown ? shown.cards : G.trick;
+  const pos = {0:'tw', 1:'tn', 2:'te', 3:'ts'};
+  const tw = Math.max(54, Math.min(96, c.clientHeight / 3 / 1.5, c.clientWidth / 4.2));
+  c.innerHTML = `<div class="cross" style="--tw:${tw}px">${trick.map(([p, v]) =>
+    `<div class="${pos[p]}">${cardHTML(v, 'mid' + (shown && shown.winner === p ? ' win' : ''))}</div>`).join('')}</div><div class="msg">${message}</div>`;
+}
+function drawHand() {
+  const h = $('hand');
+  const deck = G ? st.deal.deck : st.pendingDeck;          // while choosing: the hand just dealt
+  if (!deck) { h.innerHTML = ''; return; }
+  const mine = T.handOf(deck, 3);
+  const isJ = G instanceof T.Jacks;
+  const left = !G ? mine : isJ ? mine.filter((v, i) => !G.players[3].played[i]) : G.cards(3);
+  const myTurn = !!G && !G.over && G.turn === 3 && !busy && !shown;
+  let legal = new Set();
+  if (myTurn) legal = new Set(isJ ? G.legalMoves(3).map(m => G.players[3].hand[m.i]) : G.legal(3));
+  const W = h.clientWidth, n = left.length || 1;
+  const cw = Math.round(Math.max(58, Math.min(100, W / 7.2, (innerHeight * 0.2) / 1.44)));
+  const ch = Math.round(cw * 1.44);
+  const gap = 10;   // extra space between suits
+  const suitsUsed = new Set(left.map(S)).size - 1;
+  const step = Math.min(cw + 8, (W - cw - suitsUsed * gap) / Math.max(1, n - 1));
+  const total = step * (n - 1) + cw + suitsUsed * gap;
+  let x = Math.max(0, (W - total) / 2), prev = null, html = '';
+  left.forEach(v => {
+    if (prev !== null && S(v) !== prev) x += gap;
+    prev = S(v);
+    const cls = myTurn ? (legal.has(v) ? 'ok' : 'no') : '';
+    html += `<button type="button" class="cardbtn ${cls}" data-v="${v}" style="left:${x}px" ${myTurn && legal.has(v) ? '' : 'disabled'} aria-label="${FACES[F(v)]} of ${['clubs','diamonds','spades','hearts'][S(v)]}">${cardHTML(v)}</button>`;
+    x += step;
+  });
+  h.style.setProperty('--cw', cw + 'px'); h.style.setProperty('--ch', ch + 'px'); h.style.height = (ch + 16) + 'px';
+  h.innerHTML = html;
+}
+function drawStatus() {
+  const over = st.phase === 'over';
+  $('kno').textContent = Math.min(st.kingdom + 1, 4);
+  $('kowner').textContent = over || st.owner === null ? '' : st.owner === 3 ? 'your kingdom' : `${NAMES[st.owner]}'s kingdom`;
+  $('gname').textContent = over ? 'game over' : st.deal ? st.deal.game : 'choosing a game';
+}
+function drawScores() {
+  $('sbody').innerHTML = st.history.map(r => `<tr><td>${r.game}</td>${r.pts.map((v, p) =>
+    `<td class="${p === r.owner ? 'own' : ''}">${v ? fmt(v) : '0'}</td>`).join('')}</tr>`).join('');
+  liveScores().forEach((v, p) => $('t' + p).textContent = v ? fmt(v) : '0');
+  if (st.history.length !== drawScores.n) { drawScores.n = st.history.length; $('side').scrollTop = $('side').scrollHeight; }
+}
+let lastMsg = '';
+function draw(message = lastMsg) {
+  lastMsg = message;
+  drawStatus(); drawSeats(); drawCenter(message); drawHand(); drawScores();
+}
+
+// ---------------------------------------------------------------- overlays
+function sheet(html) { $('sheet').innerHTML = html; $('ov').hidden = false; }
+function closeSheet() { $('ov').hidden = true; }
+
+function showChooser() {
+  const hand = T.handOf(st.pendingDeck, 3);
+  const adv = Object.fromEntries(T.GAMES.map(g => [g, T.score(g, hand)]));
+  const best = st.remaining.reduce((a, g) => adv[g] > adv[a] ? g : a, st.remaining[0]);
+  const hints = st.settings.hints;
+  sheet(`<h2>Your kingdom: choose a game</h2>
+    <p>${hints ? 'Hand score for each game: 100 = the best possible hand for it, 50 = average. Play the highest. Your hand is below.' : 'Your hand is below.'}</p>
+    <div class="choices">${T.GAMES.map(g => {
+      const left = st.remaining.includes(g);
+      return `<button type="button" class="choice ${hints && g === best ? 'best' : ''}" data-g="${g}" ${left ? '' : 'disabled'}>
+        <span><span class="gn">${g}</span><br><span class="gd">${left ? DESC[g] : 'already played in this kingdom'}</span></span>
+        <span class="adv">${hints && left ? adv[g] : ''}</span></button>`; }).join('')}</div>`);
+  $('ov').style.alignItems = 'start';
+  draw('Choose a game for this hand');
+}
+function showMenu() {
+  const s = st.settings;
+  sheet(`<h2>Menu</h2>
+    <label class="opt">Show game hints when you choose<input type="checkbox" id="oHints" ${s.hints ? 'checked' : ''}></label>
+    <label class="opt">Show everyone's hand score during play<input type="checkbox" id="oEvals" ${s.evals ? 'checked' : ''}></label>
+    <label class="opt">Four-colour suits (green clubs, blue diamonds)<input type="checkbox" id="oFour" ${s.four ? 'checked' : ''}></label>
+    <label class="opt">Computer speed<select id="oSpeed">${Object.keys(SPEED).map(k => `<option value="${k}" ${s.speed === k ? 'selected' : ''}>${k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</select></label>
+    <div class="row"><button type="button" class="btn" id="oNew">New game</button><button type="button" class="btn primary" id="oClose">Done</button></div>`);
+  $('ov').style.alignItems = 'center';
+  const upd = () => { s.hints = $('oHints').checked; s.evals = $('oEvals').checked; s.four = $('oFour').checked; s.speed = $('oSpeed').value;
+    document.documentElement.classList.toggle('four', s.four); save(); };
+  ['oHints','oEvals','oFour','oSpeed'].forEach(id => $(id).addEventListener('change', () => { upd(); if (st.phase !== 'choose') draw(); }));
+  $('oClose').onclick = () => { upd(); closeSheet(); resume(); };
+  $('oNew').onclick = () => {
+    $('sheet').innerHTML = `<h2>Start a new game?</h2><p>The current game and its scores will be lost.</p>
+      <div class="row"><button type="button" class="btn" id="nNo">Keep playing</button><button type="button" class="btn primary" id="nYes">New game</button></div>`;
+    $('nNo').onclick = () => { closeSheet(); resume(); };
+    $('nYes').onclick = () => { closeSheet(); newGame(); };
+  };
+}
+
+// ---------------------------------------------------------------- flow
+function newGame() {
+  clearTimeout(timer); const settings = st ? st.settings : undefined;
+  st = fresh(); if (settings) st.settings = settings;
+  st.pendingDeck = shuffle();
+  st.owner = [0,1,2,3].find(p => T.handOf(st.pendingDeck, p).includes(3 * 13 + 5));
+  G = null; shown = null; st.phase = 'first';
+  save(); draw();
+  sheet(`<h2>New game</h2><p>${st.owner === 3 ? 'You were' : NAMES[st.owner] + ' was'} dealt the 7♥ and ${st.owner === 3 ? 'own' : 'owns'} the first kingdom.</p>
+    <div class="row"><button type="button" class="btn primary" id="go">Start</button></div>`);
+  $('ov').style.alignItems = 'center';
+  $('go').onclick = () => { closeSheet(); choose(); };
+}
+function choose() {
+  if (!st.pendingDeck) st.pendingDeck = shuffle();
+  st.phase = 'choose'; save();
+  if (st.owner === 3) { showChooser(); return; }
+  const hand = T.handOf(st.pendingDeck, st.owner);
+  const game = st.remaining.reduce((a, g) => T.score(g, hand) > T.score(a, hand) ? g : a, st.remaining[0]);
+  G = null; draw(`${NAMES[st.owner]} chooses ${game}`);
+  timer = setTimeout(() => startDeal(game), 1400);
+}
+function startDeal(game) {
+  closeSheet();
+  st.deal = {game, deck: st.pendingDeck, owner: st.owner, moves: []};
+  st.pendingDeck = null; st.phase = 'play'; save();
+  build(); step();
+}
+function resume() {
+  shown = null; $('center').onclick = null;
+  if (st.phase === 'first') { choose(); return; }
+  if (st.phase === 'choose') { choose(); return; }
+  if (st.phase === 'summary') { summary(); return; }
+  if (st.phase === 'over') { gameOver(); return; }
+  if (st.deal) { if (!G) build(); step(); }
+}
+
+function step() {
+  clearTimeout(timer);
+  if (!G) return;
+  if (G.over) { endDeal(); return; }
+  const p = G.turn;
+  if (p === 3) {
+    if (G instanceof T.Jacks && !G.legalMoves(3).length) {
+      draw('You have no card to play — passing'); busy = true;
+      timer = setTimeout(() => { busy = false; apply(-1); save(); step(); }, SPEED[st.settings.speed] + 500);
+      return;
+    }
+    draw(G instanceof T.Jacks ? 'Your turn — tap a card with a blue outline' :
+      G.trick.length ? `Your turn — follow ${['clubs','diamonds','spades','hearts'][G.led()]} if you can` : 'Your lead — tap a card');
+    return;
+  }
+  busy = true; draw(`${NAMES[p]} to play`);
+  timer = setTimeout(() => { busy = false; computer(p); }, SPEED[st.settings.speed]);
+}
+function computer(p) {
+  let v;
+  if (G instanceof T.Jacks) { const m = G.legalMoves(p); v = m.length ? G.players[p].hand[G.blocking(p, m).i] : -1; }
+  else v = G.choose(p);
+  after(apply(v));
+}
+function after(winner) {
+  save();
+  if (winner !== null && winner !== undefined) {
+    shown = G.history[G.history.length - 1];
+    const who = winner === 3 ? 'You take' : NAMES[winner] + ' takes';
+    draw(`${who} the trick${shown.penalty ? ` (−${shown.penalty})` : ''}`);
+    const wait = Math.max(1100, SPEED[st.settings.speed] * 2.4);
+    const done = () => { if (!shown) return; shown = null; $('center').onclick = null; step(); };
+    $('center').onclick = done;
+    timer = setTimeout(done, wait);
+    return;
+  }
+  step();
+}
+function endDeal() {
+  const d = st.deal; let pts;
+  if (G instanceof T.Jacks) { pts = [0,0,0,0]; G.finish.forEach((p, i) => pts[p] = T.JACKS_POINTS[i]); }
+  else pts = [...G.points];
+  st.scores = st.scores.map((s, p) => s + pts[p]);
+  st.history.push({kingdom: st.kingdom, owner: d.owner, game: d.game, pts});
+  st.remaining = st.remaining.filter(g => g !== d.game);
+  st.last = {game: d.game, pts, evals: [0,1,2,3].map(p => T.score(d.game, T.handOf(d.deck, p)))};
+  st.phase = 'summary'; save();
+  draw(d.game === 'Jacks' ? `${NAMES[G.finish[0]]} ${G.finish[0] === 3 ? 'go' : 'goes'} out first` : 'Deal over');
+  timer = setTimeout(summary, 900);
+}
+function summary() {
+  const L = st.last;
+  sheet(`<h2>${L.game}: deal over</h2>
+    <table class="res">${[3,0,1,2].map(p => `<tr><td>${NAMES[p]}</td><td style="color:var(--muted);font-size:15px">hand score ${L.evals[p]}</td><td>${L.pts[p] ? fmt(L.pts[p]) : '0'}</td></tr>`).join('')}</table>
+    <div class="row"><button type="button" class="btn primary" id="next">Continue</button></div>`);
+  $('ov').style.alignItems = 'center';
+  $('next').onclick = () => {
+    closeSheet(); st.deal = null; G = null;
+    if (!st.remaining.length) { st.kingdom++; st.owner = (st.owner + 1) % 4; st.remaining = [...T.GAMES]; }
+    if (st.kingdom >= 4) { st.phase = 'over'; save(); gameOver(); return; }
+    choose();
+  };
+}
+function gameOver() {
+  draw('Game over');
+  const order = [0,1,2,3].sort((a, b) => st.scores[b] - st.scores[a]);
+  const top = st.scores[order[0]], winners = order.filter(p => st.scores[p] === top);
+  sheet(`<h2>${winners.length === 1 ? (winners[0] === 3 ? 'You win!' : NAMES[winners[0]] + ' wins') : 'A tie at the top'}</h2>
+    <table class="res">${order.map(p => `<tr><td>${NAMES[p]}</td><td></td><td>${st.scores[p] ? fmt(st.scores[p]) : '0'}</td></tr>`).join('')}</table>
+    <div class="row"><button type="button" class="btn primary" id="again">New game</button></div>`);
+  $('ov').style.alignItems = 'center';
+  $('again').onclick = () => { closeSheet(); newGame(); };
+}
+
+// ---------------------------------------------------------------- input
+$('hand').addEventListener('click', e => {
+  const b = e.target.closest('.cardbtn'); if (!b || b.disabled || !G || G.over || G.turn !== 3 || busy || shown) return;
+  after(apply(+b.dataset.v));
+});
+$('menuBtn').onclick = () => { clearTimeout(timer); busy = false; showMenu(); };
+$('scoreBtn').onclick = () => $('side').classList.add('open');
+$('closeSide').onclick = () => $('side').classList.remove('open');
+$('ov').addEventListener('click', e => {
+  const c = e.target.closest('.choice'); if (c && !c.disabled) startDeal(c.dataset.g);
+});
+const ro = new ResizeObserver(() => draw());
+ro.observe($('center'));
+
+// ---------------------------------------------------------------- start
+function start(data) {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  st = (data && data.scores) ? data : saved;
+  if (!st || !st.scores) { st = fresh(); newGame(); }
+  else {
+    st.settings = Object.assign(fresh().settings, st.settings || {});
+    document.documentElement.classList.toggle('four', st.settings.four);
+    if (st.deal) build();
+    resume();
+  }
+  window.claude?.hot?.snapshot?.(() => st);
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
